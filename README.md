@@ -78,7 +78,7 @@ specview --port 4321 --no-open '/path/to/my project'
 - **Changes**: read proposals, designs, tasks, deltas, and additional documents.
 - **Archives**: find archived changes and their artifacts.
 - **Reader**: switch between Markdown and source, collapse sections, and follow links between documents.
-- **Next command**: copy the suggested command without executing it from the application.
+- **Next command**: select the Codex (`$`) or Claude (`/`) tab to copy the suggested command. Specview remembers your choice. Terminal commands have a single copy button. Specview never runs the commands.
 
 The green **Connected** indicator (currently labeled **Connecté** in the interface) shows that file watching is active. An edit in your editor automatically refreshes the catalog and the open document. Light and dark themes are available in the sidebar.
 

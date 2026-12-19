@@ -110,9 +110,16 @@ try {
  await page.getByRole('button', {name: 'Effacer la recherche'}).click()
  await page.getByRole('link', {name: /example.*Proposition/}).first().click()
  await page.getByRole('heading', {name: 'An example change'}).waitFor()
- await page.getByLabel('Prochaine commande suggérée').getByText('/openspec-apply-change example', {exact: true}).waitFor()
- await page.getByRole('button', {name: 'Copier la commande'}).click()
- assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '/openspec-apply-change example')
+ const suggestion = page.getByLabel('Prochaine commande suggérée')
+ for (const [agent, prefix] of [['Codex', '$'], ['Claude', '/']]) {
+  await suggestion.getByRole('tab', {name: agent}).click()
+  assert.equal(await suggestion.getByRole('tab', {name: agent, selected: true}).count(), 1)
+  assert.equal(await suggestion.locator('code').count(), 1)
+  const command = prefix + 'openspec-apply-change example'
+  await suggestion.getByText(command, {exact: true}).waitFor()
+  await suggestion.getByRole('button', {name: 'Copier la commande ' + agent}).click()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), command)
+ }
  assert.equal(await page.locator('.reader table').count(), 1)
  assert.equal(await page.locator('.reader img').count(), 0)
  assert.equal(await page.locator('.reader script').count(), 0)
@@ -161,8 +168,10 @@ try {
  await mutation('task edit', () => write('changes/example/tasks.md', initialTasks.replace('[ ] First', '[x] First')), async () => {
   await page.waitForFunction(() => document.querySelectorAll('.reader input:checked').length === 2, null, {timeout: 3000})
   assert.match(await page.locator('.detail-meta .progress-label').textContent(), /2\s*\/\s*2/)
-  await page.getByLabel('Prochaine commande suggérée').getByText('/openspec-archive-change example', {exact: true}).waitFor({timeout: 3000})
+  await suggestion.getByText('/openspec-archive-change example', {exact: true}).waitFor({timeout: 3000})
  })
+ await suggestion.getByRole('tab', {name: 'Claude'}).press('ArrowLeft')
+ await suggestion.getByText('$openspec-archive-change example', {exact: true}).waitFor({timeout: 3000})
  await mutation('atomic save', async () => {await write('changes/example/temp.md', '- [x] Atomic task\n'); await rename(path.join(fixture, 'openspec/changes/example/temp.md'), path.join(fixture, 'openspec/changes/example/tasks.md'))}, () => page.getByText('Atomic task', {exact: true}).waitFor({timeout: 3000}))
  await mutation('new subdirectory', () => write('changes/example/research/new/notes.md', '# Fresh notes'), () => page.getByRole('link', {name: 'research/new/notes.md'}).waitFor({timeout: 3000}))
  await mutation('delete document', () => rm(path.join(fixture, 'openspec/changes/example/tasks.md')), () => page.getByRole('heading', {name: 'Document indisponible'}).waitFor({timeout: 3000}))
